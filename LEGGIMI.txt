@@ -1,0 +1,23 @@
+CALENDARIO PRESENZE - web app installabile
+
+Contenuto:
+  index.html              l'app
+  manifest.webmanifest    nome, colori e icone per l'installazione
+  sw.js                   service worker: l'app funziona anche offline
+  icon-*.png, apple-touch-icon.png   icone
+
+Pubblicazione su GitHub Pages:
+  1. Crea un repository (es. "presenze") e carica TUTTI questi file nella radice.
+  2. Settings > Pages > Source: "Deploy from a branch", branch "main", cartella "/ (root)".
+  3. Dopo un minuto l'app è su https://TUONOME.github.io/presenze/
+
+Installazione:
+  Mac (Chrome): icona "Installa" nella barra degli indirizzi.
+  iPhone (Safari): Condividi > Aggiungi alla schermata Home.
+
+Dati:
+  Restano sul dispositivo su cui usi l'app. Per spostarli usa
+  "Salva backup su file" e poi "Importa backup o vecchio file" sull'altro dispositivo.
+
+Aggiornamenti:
+  Quando sostituisci index.html, cambia anche VERSIONE in sw.js (es. presenze-v2).

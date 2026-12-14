@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendario presenze</title>
+<meta name="theme-color" content="#2F6FDE">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Presenze">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm office tool, quick to scan, nothing decorative
+   IDEA: a wall planner where each working day gets a coloured sticker
+   PICTURE: the month grid itself, large, with coloured day stickers
+   COLOUR and TYPE: white sheet on cool grey; one colour per code, soft red holidays; Figtree
+   LAYOUT: year switch + month strip on top, grid left, summaries and limits right; stacked on phone */
+:root{color-scheme:light dark;
+--bg:light-dark(#F1F3F6,#14161B);--card:light-dark(#FFFFFF,#1D2027);--cell:light-dark(#FAFBFC,#23262E);
+--ink:light-dark(#1E2330,#ECEEF3);--muted:light-dark(#7F8697,#9097A6);--line:light-dark(#E2E5EB,#30343D);
+--hover:light-dark(#BFC6D3,#4B505C);--accent:#2F6FDE;--red:light-dark(#D24B47,#F07B77);--redsoft:light-dark(#FBECEC,#33221F);
+--t-sw:#2F6FDE;--s-sw:light-dark(#E6EEFD,#1E2A44);
+--t-p:#16936A;--s-p:light-dark(#DFF3EA,#16302A);
+--t-f:#DB8115;--s-f:light-dark(#FDF0DE,#3A2C18);
+--t-fap:#C94377;--s-fap:light-dark(#FBE8EF,#3A1E2A);
+--t-fs:#8E5B36;--s-fs:light-dark(#F3EAE1,#33261B);
+--t-c66:#7B4FD4;--s-c66:light-dark(#EFE9FC,#2A2240)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+.wrap{max-width:1320px;margin:0 auto;padding:clamp(16px,3vw,32px) max(3vw,14px)}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px;justify-content:space-between}
+h1{font-size:clamp(26px,3.4vw,36px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:4px 0 0;font-size:15px}
+.right{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;padding:8px 18px;border-radius:9px;font-weight:700;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+#status{color:var(--muted);font-size:13px}
+#status.ok{color:var(--t-p)}#status.err{color:var(--red);font-weight:600}
+.tabs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin:20px 0 16px}
+.tab{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 6px 10px;cursor:pointer;font-weight:700;font-size:14px;min-height:48px}
+.tab i{display:block;height:4px;border-radius:4px;background:var(--line);margin:6px 8px 0;overflow:hidden}
+.tab i b{display:block;height:100%;background:var(--accent);border-radius:4px}
+.tab[aria-current=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tab[aria-current=true] i{background:rgba(255,255,255,.3)}.tab[aria-current=true] i b{background:#fff}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px}
+.cal{padding:clamp(14px,2vw,24px)}
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+h2{font-size:clamp(22px,2.4vw,28px);margin:0;font-weight:800;line-height:1.1}
+.nav{display:flex;gap:8px}
+.nav button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--cell);font-size:22px;font-weight:700;cursor:pointer;line-height:1}
+.nav button:disabled{opacity:.35;cursor:default}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.dow span{text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding-bottom:6px}
+.dow span:nth-child(n+6){color:var(--red)}
+.day{position:relative;aspect-ratio:1.12;border-radius:12px;border:1px solid var(--line);background:var(--cell);text-align:left;padding:8px 10px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;transition:border-color .12s,transform .12s;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.day:hover:not(.red){border-color:var(--hover)}
+.day:focus-visible,.day.sel{outline:2px solid var(--accent);outline-offset:-1px}
+.day .n{font-size:17px;font-weight:800;line-height:1}
+.day.today .n{background:var(--accent);color:#fff;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;margin:-5px 0 0 -6px;font-size:15px}
+.day.red{background:var(--redsoft);cursor:default}.day.red .n{color:var(--red)}
+.day .fe{font-size:12px;color:var(--red);line-height:1.2;overflow:hidden;overflow-wrap:anywhere}
+.day .pill{border-radius:9px;color:#fff;font-weight:700;font-size:13px;text-align:center;padding:4px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day .pill .l{display:none}
+.empty{visibility:hidden}
+@media (min-width:1440px){.day .pill .l{display:inline}.day .pill .s{display:none}}
+@media (prefers-reduced-motion:no-preference){.day:active:not(.red){transform:scale(.97)}}
+.side{display:grid;gap:14px}
+.box{padding:18px 20px}
+.box h3{margin:0;font-size:16px;font-weight:800;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.box h3 small{font-weight:500;color:var(--muted);font-size:13px}
+.box p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.bar{display:flex;height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:12px 0 8px}
+.bar b{display:block;height:100%}
+.rows>div{display:grid;grid-template-columns:12px 1fr auto;align-items:center;column-gap:10px;padding:4px 0;font-size:15px}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block}
+.rows strong{font-size:18px;text-align:right;white-space:nowrap}
+.rows strong small{font-size:13px;color:var(--muted);font-weight:500}
+.rows .meter{grid-column:2/4;margin:4px 0 2px}
+.meter{height:6px;border-radius:6px;background:var(--line);overflow:hidden}
+.meter b{display:block;height:100%;border-radius:6px}
+.over,.over small{color:var(--red)!important}
+.big{display:flex;align-items:baseline;gap:6px;margin:12px 0 6px}
+.big strong{font-size:30px;line-height:1;color:var(--t-sw)}
+.big span{color:var(--muted);font-size:15px}
+.note{font-size:13px;color:var(--muted);margin:6px 0 0}
+.help{background:transparent;padding:14px 20px;font-size:13px;color:var(--muted)}
+.help dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 12px}
+.help dt{font-weight:700;color:var(--ink)}.help dd{margin:0}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.tools button,.tools label{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer;min-height:40px;display:inline-flex;align-items:center}
+.tools input{display:none}
+@media (hover:none){.hide-touch{display:none}}
+/* menu di scelta */
+.menu{position:fixed;z-index:20;width:264px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(15,20,35,.18);padding:8px}
+.menu[hidden]{display:none}
+.menu .mh{font-size:13px;font-weight:700;color:var(--muted);padding:6px 10px 8px}
+.menu button{display:grid;grid-template-columns:12px 1fr auto;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:9px 10px;border-radius:10px;cursor:pointer;min-height:44px;font-size:15px;font-weight:600}
+.menu button:hover:not(:disabled),.menu button:focus-visible{background:var(--cell);outline:none}
+.menu button.on{background:var(--cell);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.menu button:disabled{opacity:.45;cursor:not-allowed}
+.menu button small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.menu kbd{font:600 12px Figtree,sans-serif;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+.menu .clr{color:var(--red)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+@media (hover:none){.menu kbd{display:none}}
+@media (max-width:900px){.layout{grid-template-columns:1fr}.side{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
+@media (max-width:600px){
+ .tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .dow,.grid{gap:4px}.day{padding:5px;border-radius:9px;aspect-ratio:.9}
+ .day .n{font-size:14px}.day.today .n{width:24px;height:24px;font-size:13px;margin:-3px 0 0 -3px}
+ .day .fe{display:none}.day .pill{font-size:10px;padding:3px 0;border-radius:6px}
+ .dow span{font-size:11px}
+ .menu{left:8px!important;right:8px;bottom:8px;top:auto!important;width:auto;border-radius:18px;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header class="top">
+  <div><h1>Calendario presenze</h1><p class="sub">Smart Working · Presenza · Ferie · Festività soppresse · Codice 66</p></div>
+  <div class="right">
+   <span id="status">Caricamento…</span>
+   <div class="seg" id="years" role="group" aria-label="Anno"></div>
+  </div>
+ </header>
+ <nav class="tabs" id="tabs" aria-label="Mesi"></nav>
+ <div class="layout">
+  <section class="card cal">
+   <div class="calhead">
+    <h2 id="title"></h2>
+    <div class="nav"><button id="prev" aria-label="Mese precedente">‹</button><button id="next" aria-label="Mese successivo">›</button></div>
+   </div>
+   <div class="dow"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div>
+   <div class="grid" id="grid"></div>
+  </section>
+  <aside class="side">
+   <div class="card box" id="sMese"></div>
+   <div class="card box" id="sBim"></div>
+   <div class="card box" id="sAnno"></div>
+   <div class="card help">
+    <dl>
+     <dt>Tocco / clic</dt><dd>apre il menu per scegliere il codice</dd>
+     <dt class="hide-touch">Tasti 1–6</dt><dd class="hide-touch">SW · P · Ferie AC · Ferie AP · Fest. soppresse · Cod. 66</dd>
+     <dt class="hide-touch">Canc / tasto dx</dt><dd class="hide-touch">svuota il giorno</dd>
+     <dt class="hide-touch">Frecce</dt><dd class="hide-touch">sposta la selezione · PagSu/Giù cambia mese</dd>
+    </dl>
+    <div class="tools">
+     <button id="exp">Salva backup su file</button>
+     <label>Importa backup o vecchio file<input type="file" id="imp" accept=".json,application/json"></label>
+     <button id="copy">Copia riepilogo</button>
+    </div>
+   </div>
+  </aside>
+ </div>
+</div>
+<div class="menu" id="menu" hidden role="menu" aria-label="Scegli il codice"><div class="mh" id="mtitle"></div><div id="mopts"></div></div>
+<script>
+{
+const ANNI=[2026,2027];
+const MESI=["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
+const GG=["Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato","Domenica"];
+// La chiave "f" resta quella della vecchia "Ferie": i dati già inseriti diventano Ferie AC.
+const TIPI={
+ sw:{s:"SW",n:"Smart Working"},
+ p:{s:"P",n:"Presenza"},
+ f:{s:"F AC",n:"Ferie AC",d:"anno corrente"},
+ fap:{s:"F AP",n:"Ferie AP",d:"anno precedente"},
+ fs:{s:"FS",n:"Festività soppresse"},
+ c66:{s:"66",n:"Codice 66"}};
+const K=Object.keys(TIPI);
+const LIMITI={sw:{max:16,ambito:"bim"},f:{max:28,ambito:"anno"},fs:{max:4,ambito:"anno"}};
+const TUTTI=[1,2,3,4,5,6,7,8,9,10,11,12];
+const $=id=>document.getElementById(id);
+const somma=c=>K.reduce((t,k)=>t+c[k],0);
+const oggi=new Date();
+let anno=ANNI.includes(oggi.getFullYear())?oggi.getFullYear():ANNI[0];
+let mese=anno===oggi.getFullYear()?oggi.getMonth()+1:1;
+let sel=anno===oggi.getFullYear()?oggi.getDate():null;
+const dati={};ANNI.forEach(a=>dati[a]={});
+
+// ---------- festività ----------
+function pasqua(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
+const festeCache={};
+function feste(y){
+ if(festeCache[y])return festeCache[y];
+ const F={"1_1":"Capodanno","1_6":"Epifania","4_25":"Liberazione","5_1":"Festa del Lavoro","6_2":"Festa della Repubblica","6_29":"Ss. Pietro e Paolo","8_15":"Ferragosto","10_4":"San Francesco","11_1":"Ognissanti","12_8":"Immacolata","12_25":"Natale","12_26":"Santo Stefano"};
+ const p=pasqua(y),pl=new Date(p);pl.setDate(p.getDate()+1);
+ F[(p.getMonth()+1)+"_"+p.getDate()]="Pasqua";F[(pl.getMonth()+1)+"_"+pl.getDate()]="Pasquetta";
+ return festeCache[y]=F}
+const giorniMese=(y,m)=>new Date(y,m,0).getDate();
+const dow=(y,m,d)=>(new Date(y,m-1,d).getDay()+6)%7;
+const rosso=(y,m,d)=>dow(y,m,d)>=5||!!feste(y)[m+"_"+d];
+function lavorativi(y,m){let n=0;for(let d=1;d<=giorniMese(y,m);d++)if(!rosso(y,m,d))n++;return n}
+function conta(y,mesi){const c=Object.fromEntries(K.map(k=>[k,0]));for(const[k,t]of Object.entries(dati[y])){if(mesi.includes(+k.split("_")[0])&&c[t]!==undefined)c[t]++}return c}
+const bimestre=m=>{const b2=m%2===0?m:m+1;return[b2-1,b2]};
+function limite(t,y,m){
+ const L=LIMITI[t];if(!L)return null;
+ const mesi=L.ambito==="bim"?bimestre(m):TUTTI;
+ return{max:L.max,usati:conta(y,mesi)[t],dove:L.ambito==="bim"?"nel bimestre":"nell'anno"}}
+
+// ---------- render ----------
+function renderYears(){$("years").innerHTML=ANNI.map(a=>`<button data-y="${a}" aria-pressed="${a===anno}">${a}</button>`).join("")}
+function renderTabs(){
+ $("tabs").innerHTML=MESI.map((n,i)=>{const m=i+1,tot=lavorativi(anno,m),fr=Math.min(100,Math.round(somma(conta(anno,[m]))/tot*100));
+  return `<button class="tab" data-m="${m}" aria-current="${m===mese}">${n.slice(0,3)}<i><b style="width:${fr}%"></b></i></button>`}).join("")}
+function renderGrid(){
+ $("title").textContent=`${MESI[mese-1]} ${anno}`;
+ $("prev").disabled=anno===ANNI[0]&&mese===1;$("next").disabled=anno===ANNI[ANNI.length-1]&&mese===12;
+ const F=feste(anno);let h="";
+ for(let i=0;i<dow(anno,mese,1);i++)h+=`<div class="day empty"></div>`;
+ for(let d=1;d<=giorniMese(anno,mese);d++){
+  const r=rosso(anno,mese,d),t=dati[anno][mese+"_"+d],fe=F[mese+"_"+d];
+  const isToday=oggi.getFullYear()===anno&&oggi.getMonth()+1===mese&&oggi.getDate()===d;
+  const cls=["day",r?"red":"",d===sel?"sel":"",isToday?"today":""].join(" ");
+  const bg=t&&!r?` style="background:var(--s-${t})"`:"";
+  const sotto=fe?`<span class="fe">${fe}</span>`:(t&&!r?`<span class="pill" style="background:var(--t-${t})"><span class="s">${TIPI[t].s}</span><span class="l">${TIPI[t].n}</span></span>`:"");
+  const lab=`${d} ${MESI[mese-1]}${fe?", "+fe:""}${t?", "+TIPI[t].n:""}`;
+  h+=`<button class="${cls}"${bg} data-d="${d}" aria-label="${lab}"${r?' aria-disabled="true"':""}><span class="n">${d}</span>${sotto}</button>`}
+ $("grid").innerHTML=h}
+const barra=(c,tot)=>`<div class="bar">${tot?K.map(k=>`<b style="width:${c[k]/tot*100}%;background:var(--t-${k})"></b>`).join(""):""}</div>`;
+const meter=(v,max,k)=>`<div class="meter"><b style="width:${Math.min(100,v/max*100)}%;background:${v>max?"var(--red)":`var(--t-${k})`}"></b></div>`;
+function righe(c,conLimiti){
+ return `<div class="rows">${K.map(k=>{const L=conLimiti&&LIMITI[k]&&LIMITI[k].ambito==="anno"?LIMITI[k]:null;const over=L&&c[k]>L.max;
+  return `<div><span class="dot" style="background:var(--t-${k})"></span><span>${TIPI[k].n}</span><strong class="${over?"over":""}" style="color:var(--t-${k})">${c[k]}${L?`<small> / ${L.max}</small>`:""}</strong>${L?`<div class="meter-wrap" style="grid-column:2/4">${meter(c[k],L.max,k)}</div>`:""}</div>`}).join("")}</div>`}
+function renderSide(){
+ const c=conta(anno,[mese]),lav=lavorativi(anno,mese),fatti=somma(c);
+ $("sMese").innerHTML=`<h3>Riepilogo ${MESI[mese-1]}</h3><p>${fatti<lav?`${fatti} di ${lav} giorni lavorativi compilati`:`Tutti i ${lav} giorni lavorativi compilati ✓`}</p>${barra(c,lav)}${righe(c,false)}`;
+ const[b1,b2]=bimestre(mese),cb=conta(anno,[b1,b2]),sw=cb.sw,max=LIMITI.sw.max,rest=max-sw;
+ $("sBim").innerHTML=`<h3>Bimestre ${MESI[b1-1].slice(0,3)} – ${MESI[b2-1].slice(0,3)}<small>${somma(cb)}/${lavorativi(anno,b1)+lavorativi(anno,b2)} compilati</small></h3>
+  <div class="big"><strong class="${sw>max?"over":""}">${sw}</strong><span>/ ${max} giorni di smart working</span></div>${meter(sw,max,"sw")}
+  <p class="note ${sw>max?"over":""}">${sw>max?`Limite superato di ${sw-max} giorni`:rest===0?"Limite raggiunto":`Restano ${rest} giorni di SW in questo bimestre`}</p>`;
+ const ca=conta(anno,TUTTI);
+ $("sAnno").innerHTML=`<h3>Totale ${anno}</h3><p>Ferie AC e festività soppresse con il limite annuale</p>${righe(ca,true)}`}
+function render(){renderYears();renderTabs();renderGrid();renderSide()}
+
+// ---------- menu di scelta ----------
+let menuGiorno=null;
+function apriMenu(d){
+ menuGiorno=d;sel=d;renderGrid();
+ const cur=dati[anno][mese+"_"+d];
+ $("mtitle").textContent=`${GG[dow(anno,mese,d)]} ${d} ${MESI[mese-1]}`;
+ $("mopts").innerHTML=K.map((k,i)=>{const L=limite(k,anno,mese);const pieno=L&&L.usati>=L.max&&cur!==k;
+  const info=L?`${L.usati}/${L.max} ${L.dove}${pieno?" · limite raggiunto":""}`:(TIPI[k].d||"");
+  return `<button role="menuitem" data-t="${k}" class="${cur===k?"on":""}"${pieno?" disabled":""}><span class="dot" style="background:var(--t-${k})"></span><span>${TIPI[k].n}${info?`<small>${info}</small>`:""}</span><kbd>${i+1}</kbd></button>`}).join("")
+  +(cur?`<hr><button role="menuitem" data-t="" class="clr"><span></span><span>Svuota il giorno</span><kbd>Canc</kbd></button>`:"");
+ const m=$("menu");m.hidden=false;
+ const cell=$("grid").querySelector(`[data-d="${d}"]`).getBoundingClientRect();
+ const mw=m.offsetWidth,mh=m.offsetHeight,vw=innerWidth,vh=innerHeight;
+ let x=Math.min(Math.max(8,cell.left),vw-mw-8),y=cell.bottom+6;
+ if(y+mh>vh-8)y=Math.max(8,cell.top-mh-6);
+ m.style.left=x+"px";m.style.top=y+"px";
+ const first=m.querySelector("button:not(:disabled)");first&&first.focus({preventScroll:true})}
+function chiudiMenu(){if($("menu").hidden)return;$("menu").hidden=true;menuGiorno=null}
+$("mopts").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b||b.disabled)return;const d=menuGiorno;chiudiMenu();imposta(d,b.dataset.t||null)});
+document.addEventListener("pointerdown",e=>{if(!$("menu").hidden&&!e.target.closest("#menu")&&!e.target.closest("[data-d]"))chiudiMenu()});
+addEventListener("resize",chiudiMenu);addEventListener("scroll",chiudiMenu,{passive:true});
+
+// ---------- navigazione / modifica ----------
+function vai(y,m){chiudiMenu();if(m<1){const i=ANNI.indexOf(y)-1;if(i<0)return;y=ANNI[i];m=12}if(m>12){const i=ANNI.indexOf(y)+1;if(i>=ANNI.length)return;y=ANNI[i];m=1}anno=y;mese=m;sel=null;render()}
+function imposta(d,t){
+ if(rosso(anno,mese,d))return;const k=mese+"_"+d;
+ if(t&&dati[anno][k]!==t){const L=limite(t,anno,mese);if(L&&L.usati>=L.max){st(`Limite raggiunto: ${TIPI[t].n} massimo ${L.max} ${L.dove}`,"err");return}}
+ if(t)dati[anno][k]=t;else delete dati[anno][k];render();salvaPresto(anno)}
+
+$("years").addEventListener("click",e=>{const b=e.target.closest("[data-y]");if(b)vai(+b.dataset.y,mese)});
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(b)vai(anno,+b.dataset.m)});
+$("prev").onclick=()=>vai(anno,mese-1);$("next").onclick=()=>vai(anno,mese+1);
+$("grid").addEventListener("click",e=>{const b=e.target.closest("[data-d]");if(!b)return;const d=+b.dataset.d;
+ if(rosso(anno,mese,d)){chiudiMenu();sel=d;renderGrid();return}
+ if(menuGiorno===d){chiudiMenu();return}apriMenu(d)});
+$("grid").addEventListener("contextmenu",e=>{const b=e.target.closest("[data-d]");if(!b)return;e.preventDefault();chiudiMenu();sel=+b.dataset.d;imposta(sel,null)});
+document.addEventListener("keydown",e=>{
+ if(e.target.matches("input,textarea")||e.metaKey||e.ctrlKey||e.altKey)return;
+ const menuAperto=!$("menu").hidden;
+ if(e.key==="Escape"){chiudiMenu();return}
+ const n=parseInt(e.key,10);
+ if(n>=1&&n<=K.length){const d=menuAperto?menuGiorno:sel;if(d){e.preventDefault();chiudiMenu();imposta(d,K[n-1])}return}
+ if(e.key==="Backspace"||e.key==="Delete"||e.key==="0"){const d=menuAperto?menuGiorno:sel;if(d){e.preventDefault();chiudiMenu();imposta(d,null)}return}
+ if(menuAperto){if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const bs=[...$("menu").querySelectorAll("button:not(:disabled)")];const i=bs.indexOf(document.activeElement);const j=(i+(e.key==="ArrowDown"?1:-1)+bs.length)%bs.length;bs[j]&&bs[j].focus()}return}
+ const mv={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];
+ if(mv){e.preventDefault();sel=sel?Math.max(1,Math.min(giorniMese(anno,mese),sel+mv)):1;renderGrid();return}
+ if(e.key==="Enter"&&sel&&!rosso(anno,mese,sel)){e.preventDefault();apriMenu(sel);return}
+ if(e.key==="PageUp"){e.preventDefault();vai(anno,mese-1);return}
+ if(e.key==="PageDown"){e.preventDefault();vai(anno,mese+1);return}
+ if(!sel)return;const k=e.key.toLowerCase();
+ if(k==="s")imposta(sel,"sw");else if(k==="p")imposta(sel,"p");else if(k==="f")imposta(sel,"f")});
+
+// ---------- salvataggio ----------
+function st(t,c){$("status").textContent=t;$("status").className=c||""}
+let db=null,uid=null;const timers={},inCorso={},ancora={};
+function salvaLocale(){try{localStorage.setItem("calpres",JSON.stringify(dati))}catch(_){}}
+function salvaPresto(y){salvaLocale();st("Salvataggio…");clearTimeout(timers[y]);timers[y]=setTimeout(()=>salvaAnno(y),600)}
+async function salvaAnno(y){
+ if(!db){st("✓ Salvato su questo dispositivo alle "+new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}),"ok");return}
+ if(inCorso[y]){ancora[y]=true;return}
+ inCorso[y]=true;
+ try{await db.collection("data/users/"+uid).doc(String(y)).set({giorni:{...dati[y]}});
+  st("✓ Salvato alle "+new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}),"ok")}
+ catch(e){st("⚠ Non salvato online ("+(e&&e.code||"errore")+"), copia locale conservata","err")}
+ inCorso[y]=false;if(ancora[y]){ancora[y]=false;salvaAnno(y)}}
+function valida(o){const out={};if(o&&typeof o==="object")for(const[k,v]of Object.entries(o)){const p=String(k).split("_");let t=String(v).trim().toLowerCase();if(t==="66")t="c66";if(p.length===2&&+p[0]>=1&&+p[0]<=12&&+p[1]>=1&&+p[1]<=31&&TIPI[t])out[(+p[0])+"_"+(+p[1])]=t}return out}
+try{const l=JSON.parse(localStorage.getItem("calpres")||"null");if(l)ANNI.forEach(a=>dati[a]=valida(l[a]))}catch(_){}
+render();
+(async()=>{
+ if(!window.claude){st("Dati salvati su questo dispositivo");return}
+ const guard=setTimeout(()=>{if(!db)st("Archivio online non raggiungibile: salvo su questo browser")},10000);
+ try{
+  const[d,u]=await Promise.all([window.claude?claude.use("db"):null,window.claude?claude.use("user"):null]);
+  const id=u?await u.id():null;
+  if(!d||!id){clearTimeout(guard);st(window.claude?"Salvataggio solo su questo browser":"Dati salvati su questo dispositivo");return}
+  uid=id;db=d;
+  for(const a of ANNI){
+   const s=await db.collection("data/users/"+uid).doc(String(a)).get();
+   if(s.exists){dati[a]=valida(s.data().giorni)}
+   else if(Object.keys(dati[a]).length){await salvaAnno(a)}}
+  clearTimeout(guard);salvaLocale();render();st("✓ Dati sincronizzati","ok");
+ }catch(e){clearTimeout(guard);db=null;st("Archivio online non disponibile: salvo su questo browser")}
+})();
+
+// ---------- import / copia ----------
+// Backup: stesso formato del file della versione Python, {"2026":{"1_5":"p",...},"2027":{...}}
+function backupJSON(){const o={};ANNI.forEach(a=>{o[a]={};Object.keys(dati[a]).sort((x,y)=>{const[a1,b1]=x.split("_").map(Number),[a2,b2]=y.split("_").map(Number);return a1-a2||b1-b2}).forEach(k=>o[a][k]=dati[a][k])});return JSON.stringify(o,null,2)}
+$("exp").addEventListener("click",async()=>{
+ const oggiS=new Date().toISOString().slice(0,10),nome=`calendario_presenze_backup_${oggiS}.json`,testo=backupJSON();
+ let dl=null;try{dl=window.claude?await claude.use("downloads"):null}catch(_){}
+ if(dl){try{await dl.save({filename:nome,data:testo});st("✓ Backup salvato: "+nome,"ok");return}catch(e){st("Salvataggio del file annullato","err");return}}
+ try{const file=new File([testo],nome,{type:"application/json"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})&&/iPhone|iPad|Android/i.test(navigator.userAgent)){await navigator.share({files:[file],title:nome});st("✓ Backup pronto: "+nome,"ok");return}
+  const url=URL.createObjectURL(file),a=document.createElement("a");a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);st("✓ Backup salvato: "+nome,"ok")}
+ catch(e){if(e&&e.name==="AbortError"){st("Salvataggio annullato");return}try{await navigator.clipboard.writeText(testo);st("Backup copiato negli appunti","ok")}catch(_){st("⚠ Backup non riuscito","err")}}});
+$("imp").addEventListener("change",async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{
+  const raw=JSON.parse(await f.text());
+  const anniNelFile=raw&&typeof raw==="object"?ANNI.filter(a=>raw[a]&&typeof raw[a]==="object"):[];
+  if(anniNelFile.length){
+   // backup completo: sostituisce gli anni presenti nel file
+   let n=0;anniNelFile.forEach(a=>{dati[a]=valida(raw[a]);n+=Object.keys(dati[a]).length});
+   render();anniNelFile.forEach(a=>salvaPresto(a));
+   st(`Backup ripristinato: ${n} giorni (${anniNelFile.join(", ")})`,"ok")}
+  else{
+   // vecchio file della prima app: solo 2026
+   const o=valida(raw),n=Object.keys(o).length;
+   if(!n){st("⚠ Nel file non ho trovato giorni validi","err");return}
+   Object.assign(dati[2026],o);anno=2026;render();salvaPresto(2026);st(`Importati ${n} giorni nel 2026`,"ok")}}
+ catch(_){st("⚠ File non leggibile","err")}
+ e.target.value=""});
+$("copy").addEventListener("click",async()=>{
+ const riga=c=>K.map(k=>`${TIPI[k].s} ${c[k]}`).join(" · ");
+ const r=[`Riepilogo ${anno}`];
+ for(let m=1;m<=12;m++)r.push(`${MESI[m-1]}: ${riga(conta(anno,[m]))}`);
+ r.push("");for(let b=2;b<=12;b+=2)r.push(`Bimestre ${MESI[b-2].slice(0,3)}–${MESI[b-1].slice(0,3)}: SW ${conta(anno,[b-1,b]).sw}/${LIMITI.sw.max}`);
+ const t=conta(anno,TUTTI);r.push("",`Totale: ${riga(t)}`,`Ferie AC ${t.f}/${LIMITI.f.max} · Festività soppresse ${t.fs}/${LIMITI.fs.max}`);
+ try{await navigator.clipboard.writeText(r.join("\n"));st("Riepilogo copiato","ok")}catch(_){st("⚠ Copia non riuscita","err")}});
+}
+</script>
+<script>
+if("serviceWorker"in navigator&&location.protocol.startsWith("http")){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+</script>
+</body>
+</html>
