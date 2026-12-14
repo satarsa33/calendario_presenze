@@ -1,6 +1,6 @@
 // Service worker: rende l'app disponibile offline.
 // Quando aggiorni i file, cambia il numero di versione qui sotto.
-const VERSIONE = "presenze-v1";
+const VERSIONE = "presenze-v2";
 const FILE = ["./", "./index.html", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 

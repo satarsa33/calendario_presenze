@@ -112,6 +112,25 @@ h2{font-size:clamp(22px,2.4vw,28px);margin:0;font-weight:800;line-height:1.1}
 .menu .clr{color:var(--red)}
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
 @media (hover:none){.menu kbd{display:none}}
+@media (min-width:901px){
+ /* a schermo grande l'app riempie tutta la finestra */
+ .wrap{max-width:none;height:100vh;min-height:680px;display:flex;flex-direction:column;padding:clamp(16px,2vw,32px) clamp(16px,2.6vw,52px)}
+ .tabs{margin:clamp(14px,1.6vw,22px) 0 clamp(12px,1.4vw,18px)}
+ .layout{flex:1;min-height:0;align-items:stretch;grid-template-columns:minmax(0,1fr) clamp(300px,22vw,420px)}
+ .cal{display:flex;flex-direction:column;min-height:0}
+ .grid{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
+ .day{aspect-ratio:auto;min-height:56px}
+ .day .n{font-size:clamp(17px,1.25vw,24px)}
+ .day .pill{font-size:clamp(13px,.85vw,16px);padding:clamp(4px,.35vw,7px) 2px}
+ .day .fe{font-size:clamp(12px,.8vw,14px)}
+ .side{min-height:0;overflow:auto;align-content:start;scrollbar-width:thin}
+ .tab{font-size:clamp(14px,.95vw,16px)}
+ h2{font-size:clamp(22px,1.8vw,34px)}
+ .box h3{font-size:clamp(16px,1vw,20px)}.box p,.note{font-size:clamp(13px,.8vw,15px)}
+ .rows>div{font-size:clamp(15px,.95vw,18px)}.rows strong{font-size:clamp(18px,1.15vw,22px)}
+ .big strong{font-size:clamp(30px,2vw,40px)}.big span{font-size:clamp(15px,.95vw,18px)}
+ .help{font-size:clamp(13px,.8vw,15px)}
+}
 @media (max-width:900px){.layout{grid-template-columns:1fr}.side{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
 @media (max-width:600px){
  .tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
